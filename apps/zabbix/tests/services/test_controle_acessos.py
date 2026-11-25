@@ -168,7 +168,8 @@ class TestEstadoAtual:
 class TestSerie:
     """Cobre o gráfico de acessos por hora, dia, mês e ano."""
 
-    # itemids de _itens(): 2 conectados, 3 sgp, 4 sondagem, 5 aguardando
+    # itemids de _itens(): 1 limite, 2 conectados, 3 sgp, 4 sondagem,
+    # 5 aguardando
 
     def test_hora_usa_o_dia_corrente(self) -> None:
         """A visão por hora só pede a tendência desde a meia-noite."""
@@ -194,12 +195,14 @@ class TestSerie:
                 "total": 1200,
                 "em_fila_max": 0,
                 "fila_ativa": False,
+                "limite": None,
             },
             {
                 "inicio": "2026-11-10T08:00:00-03:00",
                 "total": 5100,
                 "em_fila_max": 100,
                 "fila_ativa": True,
+                "limite": None,
             },
         ]
 
@@ -230,14 +233,42 @@ class TestSerie:
                 "total": 6884,
                 "em_fila_max": 2540,
                 "fila_ativa": True,
+                "limite": None,
             },
             {
                 "inicio": "2026-08-01T00:00:00-03:00",
                 "total": 4142,
                 "em_fila_max": 0,
                 "fila_ativa": False,
+                "limite": None,
             },
         ]
+
+    def test_limite_acompanha_a_configuracao_ao_longo_do_tempo(
+        self,
+    ) -> None:
+        """Cada ponto leva o limite do fim do intervalo, ou o último lido."""
+        tendencias = {
+            "2": [
+                (_ts(2026, 11, 3, 9, 0), 4000),
+                (_ts(2026, 11, 4, 9, 0), 4500),
+                (_ts(2026, 11, 4, 10, 0), 4600),
+                (_ts(2026, 11, 5, 9, 0), 5000),
+            ],
+            # max.conexoes (itemid 1): subiu no dia 4; sem leitura no dia 5
+            "1": [
+                (_ts(2026, 11, 3, 9, 0), 5000),
+                (_ts(2026, 11, 4, 9, 0), 5500),
+                (_ts(2026, 11, 4, 10, 0), 6000),
+            ],
+        }
+
+        with patch(
+            _RPC, side_effect=_rpc_falso(_itens(), tendencias=tendencias)
+        ):
+            serie = obter_serie("dia", _AGORA)
+
+        assert [p["limite"] for p in serie["pontos"]] == [5000, 6000, 6000]
 
     def test_dia_e_ano_definem_a_janela(self) -> None:
         """Dia começa no 1º do mês; ano, em janeiro de 2026."""
