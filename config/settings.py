@@ -290,7 +290,13 @@ SGP_CACHE_TTL_METRICAS_SECONDS = env.int(
 SGP_CACHE_TTL_PERIODOS_SECONDS = env.int(
     "SGP_CACHE_TTL_PERIODOS_SECONDS", default=6 * 3600
 )
-SGP_LOCK_TTL_SECONDS = env.int("SGP_LOCK_TTL_SECONDS", default=60)
+# Contrato com bloco faltando (backend degradado) fica só 1 min no cache.
+SGP_CACHE_TTL_DEGRADADO_SECONDS = env.int(
+    "SGP_CACHE_TTL_DEGRADADO_SECONDS", default=60
+)
+# O lock dura mais que a task (até 150s, ver apps/sgp/constants.py), para
+# não disparar outra coleta enquanto a primeira ainda roda.
+SGP_LOCK_TTL_SECONDS = env.int("SGP_LOCK_TTL_SECONDS", default=180)
 SGP_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
     "SGP_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
 )

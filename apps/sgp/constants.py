@@ -7,7 +7,23 @@ fixos e as chaves de cache usadas pela orquestração das métricas do SGP.
 CAMINHO_METRICAS = "/api/v1/sgp/coped/metricas/"
 CAMINHO_PERIODOS = "/api/v1/sgp/coped/periodos/"
 
-TIMEOUT_HTTP_SEGUNDOS = 30
+# No backend cada consulta é cancelada em 20s pelo próprio PostgreSQL e o
+# gunicorn corta a requisição em 90s. O timeout HTTP fica logo abaixo, para
+# a desistência acontecer deste lado, sem retry (ver o client).
+TIMEOUT_HTTP_SEGUNDOS = 85
+
+# Acima do timeout HTTP, com folga para os retries de conexão. Fica bem
+# acima de CELERY_TASK_TIME_LIMIT (30s, dimensionado para o Zabbix), por
+# isso as tasks de métricas usam este limite próprio.
+LIMITE_TEMPO_TASK_SEGUNDOS = 150
+
+BLOCOS_METRICAS = (
+    "usuarios",
+    "frequencias",
+    "sondagens",
+    "fechamento",
+    "conselho_classe",
+)
 
 SEGMENTO_FUNDAMENTAL_MEDIO = "fundamental_medio"
 SEGMENTO_EJA = "eja"
