@@ -36,6 +36,7 @@ def obter_metricas(
         logger=logger,
         timeout=TIMEOUT_HTTP_SEGUNDOS,
         parametros=parametros,
+        retentar_timeout=False,
     )
 
 

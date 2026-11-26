@@ -225,6 +225,7 @@ def _maximos_por_hora(
             CHAVE_CONECTADOS_SGP,
             CHAVE_CONECTADOS_SONDAGEM,
             CHAVE_AGUARDANDO,
+            CHAVE_LIMITE_CONEXOES,
         )
     }
     if not chave_por_itemid:
@@ -266,6 +267,8 @@ def obter_serie(
     """Série do gráfico de acessos.
 
     Cada ponto é o pico de conectados no intervalo e indica se teve fila.
+    ``limite`` é o limite de conexões configurado no fim do intervalo (ele
+    muda ao longo do tempo); hora sem leitura repete o último conhecido.
 
     Args:
         granularidade: ``hora``, ``dia``, ``mes`` ou ``ano``.
@@ -284,12 +287,16 @@ def obter_serie(
         | set(maximos.get(CHAVE_CONECTADOS_SONDAGEM, {}))
     )
 
+    limites = maximos.get(CHAVE_LIMITE_CONEXOES, {})
+    limite: float | None = None
     pontos: dict[datetime, dict[str, Any]] = {}
     for clock in horas:
         inicio = _inicio_do_ponto(
             datetime.fromtimestamp(clock, tz=_fuso()), granularidade
         )
+        limite = limites.get(clock, limite)
         ponto = pontos.setdefault(inicio, {"total": 0.0, "em_fila_max": 0.0})
+        ponto["limite"] = limite
         ponto["total"] = max(ponto["total"], _total_da_hora(maximos, clock))
         ponto["em_fila_max"] = max(
             ponto["em_fila_max"],
@@ -305,6 +312,7 @@ def obter_serie(
                 "total": round(ponto["total"]),
                 "em_fila_max": round(ponto["em_fila_max"]),
                 "fila_ativa": ponto["em_fila_max"] > 0,
+                "limite": _inteiro(ponto["limite"]),
             }
             for inicio, ponto in sorted(pontos.items())
         ],

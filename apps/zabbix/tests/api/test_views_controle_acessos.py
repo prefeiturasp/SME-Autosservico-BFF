@@ -1,5 +1,6 @@
 """Testes das views de controle de acessos do SGP."""
 
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -24,7 +25,7 @@ _ESTADO = {
     },
 }
 
-_SERIE = {
+_SERIE: dict[str, Any] = {
     "granularidade": "hora",
     "atualizado_em": "2026-11-10T09:30:00-03:00",
     "pontos": [
@@ -133,7 +134,12 @@ class TestSerieAcessosSgpView:
             )
 
         assert response.status_code == http_status.HTTP_200_OK
-        assert response.json() == _SERIE
+        # Série cacheada antes do campo ``limite`` sai com ele nulo.
+        esperado = {
+            **_SERIE,
+            "pontos": [{**_SERIE["pontos"][0], "limite": None}],
+        }
+        assert response.json() == esperado
         mock_delay.assert_not_called()
 
     def test_cache_miss_dispara_task_e_devolve_vazia(

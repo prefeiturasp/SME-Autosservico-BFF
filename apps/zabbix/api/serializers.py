@@ -110,6 +110,10 @@ class PontoSerieAcessosSerializer(serializers.Serializer):
     total = serializers.IntegerField()
     em_fila_max = serializers.IntegerField()
     fila_ativa = serializers.BooleanField()
+    # Opcional: séries cacheadas antes do campo existir não o trazem.
+    limite = serializers.IntegerField(
+        allow_null=True, required=False, default=None
+    )
 
 
 class SerieAcessosSgpSerializer(serializers.Serializer):
