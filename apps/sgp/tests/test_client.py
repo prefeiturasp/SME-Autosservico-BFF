@@ -92,6 +92,39 @@ class TestObterMetricas:
 
         assert cliente.get.call_count == 5
 
+    def test_timeout_nao_e_retentado(self, settings) -> None:
+        """Consulta lenta não é repetida: só multiplicaria a carga."""
+        settings.AUTOSSERVICO_BACKEND_URL = "https://backend"
+
+        with (
+            patch("apps.core.client_backend.time.sleep") as sleep,
+            patch("apps.core.client_backend.httpx.Client") as mock_cls,
+        ):
+            cliente = _mock_cliente(mock_cls, _resposta_ok({}))
+            cliente.get.side_effect = httpx.ReadTimeout("lento")
+            with pytest.raises(httpx.ReadTimeout):
+                obter_metricas(2026, "fundamental_medio", None, 2)
+
+        assert cliente.get.call_count == 1
+        sleep.assert_not_called()
+
+    def test_gateway_timeout_nao_e_retentado(self, settings) -> None:
+        """Um 504 (proxy desistiu de esperar) também não é repetido."""
+        settings.AUTOSSERVICO_BACKEND_URL = "https://backend"
+        resposta = MagicMock(spec=httpx.Response)
+        resposta.raise_for_status.side_effect = httpx.HTTPStatusError(
+            "504",
+            request=MagicMock(),
+            response=MagicMock(status_code=504),
+        )
+
+        with patch("apps.core.client_backend.httpx.Client") as mock_cls:
+            cliente = _mock_cliente(mock_cls, resposta)
+            with pytest.raises(httpx.HTTPStatusError):
+                obter_metricas(2026, "fundamental_medio", None, 2)
+
+        assert cliente.get.call_count == 1
+
     @patch("apps.core.client_backend.httpx.Client")
     def test_erro_http_nao_retriavel_propaga_sem_repetir(
         self, mock_cls: MagicMock, settings
