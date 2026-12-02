@@ -20,6 +20,7 @@ urlpatterns = [
         _API_V1, include("apps.bensfisicos.api.urls", namespace="bensfisicos")
     ),
     path(_API_V1, include("apps.sigla.api.urls", namespace="sigla")),
+    path(_API_V1, include("apps.limpeza.api.urls", namespace="limpeza")),
     path(_API_V1, include("apps.intranet.api.urls", namespace="intranet")),
     path(_API_V1, include("config.api_router")),
     path(f"{_API_V1}schema/", SpectacularAPIView.as_view(), name="api-schema"),
