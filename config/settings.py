@@ -72,6 +72,8 @@ LOCAL_APPS = [
     "apps.intranet",
     "apps.gipe",
     "apps.bensfisicos",
+    "apps.sigla",
+    "apps.limpeza",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -355,6 +357,26 @@ BENS_FISICOS_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
     "BENS_FISICOS_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
 )
 
+# SIGLA (mesmo padrão do Bens Físicos, sem filtros). O beat mantém o cache
+# quente; o intervalo deve ser menor que o TTL.
+SIGLA_CACHE_TTL_METRICAS_SECONDS = env.int(
+    "SIGLA_CACHE_TTL_METRICAS_SECONDS", default=3600
+)
+SIGLA_LOCK_TTL_SECONDS = env.int("SIGLA_LOCK_TTL_SECONDS", default=60)
+SIGLA_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
+    "SIGLA_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
+)
+
+# Limpeza (mesmo padrão do Bens Físicos, sem filtros). O beat mantém o cache
+# quente; o intervalo deve ser menor que o TTL.
+LIMPEZA_CACHE_TTL_METRICAS_SECONDS = env.int(
+    "LIMPEZA_CACHE_TTL_METRICAS_SECONDS", default=3600
+)
+LIMPEZA_LOCK_TTL_SECONDS = env.int("LIMPEZA_LOCK_TTL_SECONDS", default=60)
+LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
+    "LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
+)
+
 CELERY_BEAT_SCHEDULE = {
     "zabbix-atualizar-status-bancos": {
         "task": "zabbix.atualizar_status_bancos",
@@ -397,6 +419,14 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": timedelta(
             seconds=BENS_FISICOS_METRICAS_BEAT_INTERVAL_SECONDS
         ),
+    },
+    "sigla-atualizar-metricas": {
+        "task": "sigla.atualizar_metricas",
+        "schedule": timedelta(seconds=SIGLA_METRICAS_BEAT_INTERVAL_SECONDS),
+    },
+    "limpeza-atualizar-metricas": {
+        "task": "limpeza.atualizar_metricas",
+        "schedule": timedelta(seconds=LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS),
     },
 }
 
