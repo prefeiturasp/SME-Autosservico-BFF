@@ -74,6 +74,7 @@ LOCAL_APPS = [
     "apps.bensfisicos",
     "apps.sigla",
     "apps.limpeza",
+    "apps.conectaformacao",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -377,6 +378,19 @@ LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
     "LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
 )
 
+# Conecta Formação (mesmo padrão do SIG-Escola, pela combinação de filtros).
+# O beat mantém quente só o cenário padrão (mês corrente, todas as DREs); o
+# intervalo deve ser menor que o TTL.
+CONECTA_FORMACAO_CACHE_TTL_METRICAS_SECONDS = env.int(
+    "CONECTA_FORMACAO_CACHE_TTL_METRICAS_SECONDS", default=3600
+)
+CONECTA_FORMACAO_LOCK_TTL_SECONDS = env.int(
+    "CONECTA_FORMACAO_LOCK_TTL_SECONDS", default=60
+)
+CONECTA_FORMACAO_METRICAS_BEAT_INTERVAL_SECONDS = env.int(
+    "CONECTA_FORMACAO_METRICAS_BEAT_INTERVAL_SECONDS", default=3300
+)
+
 CELERY_BEAT_SCHEDULE = {
     "zabbix-atualizar-status-bancos": {
         "task": "zabbix.atualizar_status_bancos",
@@ -427,6 +441,12 @@ CELERY_BEAT_SCHEDULE = {
     "limpeza-atualizar-metricas": {
         "task": "limpeza.atualizar_metricas",
         "schedule": timedelta(seconds=LIMPEZA_METRICAS_BEAT_INTERVAL_SECONDS),
+    },
+    "conectaformacao-aquecer-padrao": {
+        "task": "conectaformacao.aquecer_padrao",
+        "schedule": timedelta(
+            seconds=CONECTA_FORMACAO_METRICAS_BEAT_INTERVAL_SECONDS
+        ),
     },
 }
 
